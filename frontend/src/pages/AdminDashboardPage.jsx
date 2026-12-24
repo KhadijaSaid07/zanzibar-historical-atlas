@@ -35,6 +35,7 @@ import {
 import { BrandLogo } from '../components/common/BrandLogo';
 import { Button } from '../components/common/Button';
 import { EmptyState } from '../components/common/EmptyState';
+import { ProfileEditForm } from '../components/forms/ProfileEditForm';
 import { UserAccountMenu } from '../components/navigation/UserAccountMenu';
 import { useAuth } from '../context/AuthContext';
 import { ARCHIVE_ITEMS } from '../data/archivesData';
@@ -853,6 +854,8 @@ export function AdminDashboardPage() {
                   </p>
                 </div>
               </div>
+
+              <ProfileEditForm />
             </div>
           )}
 

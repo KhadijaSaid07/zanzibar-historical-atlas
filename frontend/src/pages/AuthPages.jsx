@@ -177,20 +177,19 @@ export function RegisterPage() {
   return (
     <AuthCardShell
       icon={UserPlus}
-      eyebrow="Contributor Account"
+      eyebrow="Contributor"
       title="Create Account"
-      subtitle="Register as a contributor. An administrator must approve your account before you can sign in."
+      subtitle="Wait for admin approval after registering."
     >
       {registeredUser ? (
         <div className="space-y-4 text-center">
           <CheckCircle2 className="mx-auto h-11 w-11 text-heritage" />
           <h2 className="font-editorial text-2xl font-medium text-charcoal">
-            Waiting for Admin Approval
+            Pending Approval
           </h2>
           <p className="text-sm text-ink-muted">
-            Your account for <strong className="text-charcoal">{registeredUser.email}</strong> has
-            been created with status <strong>Pending Approval</strong>. Once an administrator
-            approves it, you can sign in and submit historical materials.
+            <strong className="text-charcoal">{registeredUser.email}</strong> is registered and
+            waiting for admin approval.
           </p>
           <Button to="/login" variant="primary" className="w-full">
             Go to Login

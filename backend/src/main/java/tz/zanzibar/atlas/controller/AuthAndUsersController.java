@@ -116,6 +116,45 @@ public class AuthAndUsersController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
     }
 
+    @PatchMapping("/auth/profile")
+    public UserEntity updateOwnProfile(@RequestBody Map<String, String> body) {
+        String email = body.getOrDefault("email", "").trim().toLowerCase();
+        String name = body.getOrDefault("name", "").trim();
+        String currentPassword = body.getOrDefault("currentPassword", "");
+        String newPassword = body.getOrDefault("newPassword", "");
+
+        if (email.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is required");
+        }
+        UserEntity user = userRepository.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (!name.isBlank()) {
+            if (name.matches(".*\\d.*")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Full name cannot contain numbers");
+            }
+            user.setName(name);
+        }
+
+        if (!newPassword.isBlank()) {
+            if (newPassword.length() < 6) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "New password must be at least 6 characters");
+            }
+            if (!passwordEncoder.matches(currentPassword, user.getPasswordHash())) {
+                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Current password is incorrect");
+            }
+            user.setPasswordHash(passwordEncoder.encode(newPassword));
+        }
+
+        UserEntity saved = userRepository.save(user);
+        logRepository.save(new ActivityLogEntity(
+                saved.getEmail(),
+                "Updated Profile",
+                saved.getName() + " updated account profile"
+        ));
+        return saved;
+    }
+
     @GetMapping("/admin/users")
     public List<UserEntity> listUsers() {
         return userRepository.findAll();

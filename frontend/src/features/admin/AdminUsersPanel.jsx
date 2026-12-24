@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Shield, Trash2, UserCheck, UserPlus, UserX } from 'lucide-react';
+import { RefreshCw, Shield, Trash2, UserCheck, UserPlus, UserX } from 'lucide-react';
 import { Button } from '../../components/common/Button';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { PasswordInput } from '../../components/forms/PasswordInput';
@@ -19,26 +19,42 @@ export function AdminUsersPanel({ onLog }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
+  const loadUsers = () => {
     if (!USE_BACKEND_API) return;
+    setLoading(true);
+    setError('');
     apiClient
       .get('/admin/users')
-      .then((res) => setUsers(res.data))
-      .catch(() => {
-        // Keep fallback list if backend is offline
-      });
+      .then((res) => {
+        if (Array.isArray(res.data)) setUsers(res.data);
+      })
+      .catch((err) => {
+        setError(err.message || 'Could not load users from server.');
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadUsers();
   }, []);
 
   const filteredUsers = useMemo(() => {
-    if (roleFilter === 'ALL') return users;
+    let list = users;
     if (roleFilter === 'PENDING') {
-      return users.filter((u) => u.status === 'Pending Approval');
+      list = users.filter((u) => u.status === 'Pending Approval');
+    } else if (roleFilter === 'ADMINS') {
+      list = users.filter((u) => u.role === 'ADMIN' || u.role === 'SUPERUSER');
+    } else if (roleFilter === 'CONTRIBUTORS') {
+      list = users.filter((u) => u.role === 'CONTRIBUTOR');
     }
-    if (roleFilter === 'ADMINS') {
-      return users.filter((u) => u.role === 'ADMIN' || u.role === 'SUPERUSER');
-    }
-    return users.filter((u) => u.role === 'CONTRIBUTOR');
+    return [...list].sort((a, b) => {
+      const aPending = a.status === 'Pending Approval' ? 0 : 1;
+      const bPending = b.status === 'Pending Approval' ? 0 : 1;
+      if (aPending !== bPending) return aPending - bPending;
+      return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
+    });
   }, [users, roleFilter]);
 
   const handleAddUser = async (e) => {
@@ -164,7 +180,18 @@ export function AdminUsersPanel({ onLog }) {
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap rounded-full bg-surface-tinted p-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={loadUsers}
+            disabled={loading}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-surface-tinted px-3.5 text-xs font-medium text-charcoal hover:bg-charcoal hover:text-soft-white cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+
+          <div className="inline-flex flex-wrap rounded-full bg-surface-tinted p-1">
           {[
             { id: 'ALL', label: `All (${users.length})` },
             {
@@ -191,6 +218,7 @@ export function AdminUsersPanel({ onLog }) {
               {tab.label}
             </button>
           ))}
+          </div>
         </div>
       </div>
 

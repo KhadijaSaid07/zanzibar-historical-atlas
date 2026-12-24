@@ -7,7 +7,10 @@ function normalizeApiBaseUrl(rawUrl) {
 
 export const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
-export const USE_BACKEND_API = import.meta.env.VITE_USE_BACKEND_API === 'true';
+// Enabled by default so deployed frontends always talk to the live backend API
+// unless explicitly disabled with VITE_USE_BACKEND_API=false.
+export const USE_BACKEND_API =
+  import.meta.env.VITE_USE_BACKEND_API?.trim().toLowerCase() !== 'false';
 
 /**
  * Shared Axios HTTP client prepared for Spring Boot + PostgreSQL backend.

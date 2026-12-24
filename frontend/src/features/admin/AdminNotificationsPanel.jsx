@@ -8,6 +8,7 @@ import {
   Clock,
   FileCheck2,
   MessageSquare,
+  RefreshCw,
   Trash2,
   UserCheck,
   Users,
@@ -67,6 +68,7 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
   const [selectedIds, setSelectedIds] = useState([]);
   const [notice, setNotice] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [clearedIds, setClearedIds] = useState(() => {
     try {
       const raw = window.localStorage.getItem(ADMIN_NOTIF_CLEARED_KEY);
@@ -76,25 +78,25 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
     }
   });
 
+  const refreshAll = () => {
+    setLoading(true);
+    Promise.allSettled([
+      fetchAdminContributions().then((data) => {
+        if (Array.isArray(data)) setContributions(data);
+      }),
+      fetchAdminFeedbackList().then((data) => {
+        if (Array.isArray(data)) setFeedback(data);
+      }),
+      USE_BACKEND_API
+        ? apiClient.get('/admin/users').then((res) => {
+            if (Array.isArray(res.data)) setUsers(res.data);
+          })
+        : Promise.resolve(),
+    ]).finally(() => setLoading(false));
+  };
+
   useEffect(() => {
-    let active = true;
-    fetchAdminContributions().then((data) => {
-      if (active && Array.isArray(data)) setContributions(data);
-    });
-    fetchAdminFeedbackList().then((data) => {
-      if (active && Array.isArray(data)) setFeedback(data);
-    });
-    if (USE_BACKEND_API) {
-      apiClient
-        .get('/admin/users')
-        .then((res) => {
-          if (active && Array.isArray(res.data)) setUsers(res.data);
-        })
-        .catch(() => {});
-    }
-    return () => {
-      active = false;
-    };
+    refreshAll();
   }, []);
 
   const notifications = useMemo(() => {
@@ -277,6 +279,16 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={refreshAll}
+            disabled={loading}
+            className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-surface-tinted px-3.5 text-xs font-medium text-charcoal hover:bg-charcoal hover:text-soft-white cursor-pointer"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
+
           <div className="inline-flex flex-wrap rounded-full bg-surface-tinted p-1">
             {[
               { id: 'all', label: `All (${counts.all})` },

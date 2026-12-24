@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CheckCircle2, FileText, Image as ImageIcon, ShieldCheck, Trash2 } from 'lucide-react';
+import { FileText, Image as ImageIcon, RefreshCw, Trash2 } from 'lucide-react';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { EmptyState } from '../../components/common/EmptyState';
 import {
@@ -10,27 +10,22 @@ import {
   updateContribution,
 } from '../../services/contributionsService';
 
-const VERIFICATION_CHECKS = [
-  'Accuracy of historical description',
-  'Reliability of supporting sources',
-  'Dates and historical period verified or clearly marked estimated',
-  'Correct Island and Region (one of the 5 official regions)',
-  'Photograph authenticity and usage rights checked',
-  'Conflicting historical accounts noted honestly',
-];
-
 export function AdminContributionsPanel({ onLog }) {
   const [items, setItems] = useState(() => getStoredContributions());
   const [pendingDelete, setPendingDelete] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const loadItems = () => {
+    setLoading(true);
+    fetchAdminContributions()
+      .then((data) => {
+        if (Array.isArray(data)) setItems(data);
+      })
+      .finally(() => setLoading(false));
+  };
 
   useEffect(() => {
-    let active = true;
-    fetchAdminContributions().then((data) => {
-      if (active) setItems(data);
-    });
-    return () => {
-      active = false;
-    };
+    loadItems();
   }, []);
 
   const handleStatusChange = async (id, status, title) => {
@@ -55,36 +50,26 @@ export function AdminContributionsPanel({ onLog }) {
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-editorial text-2xl font-medium text-charcoal">
-          Community Contributions Review
+          Community Contributions ({items.length})
         </h2>
-        <p className="text-sm text-ink-muted">
-          Review contributor submissions before approving any record for public display.
-        </p>
-      </div>
-
-      {/* Verification Checklist Reminder */}
-      <div className="rounded-2xl bg-surface-tinted p-5 ring-1 ring-border-strong">
-        <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-heritage">
-          <ShieldCheck className="h-4 w-4 text-gold" />
-          <span>Pre-Publication Historical Verification Checklist</span>
-        </p>
-        <ul className="mt-3 grid grid-cols-1 gap-2 text-xs text-ink-muted sm:grid-cols-2">
-          {VERIFICATION_CHECKS.map((check) => (
-            <li key={check} className="flex items-center gap-2">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-heritage" />
-              <span>{check}</span>
-            </li>
-          ))}
-        </ul>
+        <button
+          type="button"
+          onClick={loadItems}
+          disabled={loading}
+          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-surface-tinted px-3.5 text-xs font-medium text-charcoal hover:bg-charcoal hover:text-soft-white cursor-pointer"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <span>Refresh</span>
+        </button>
       </div>
 
       {items.length === 0 ? (
         <EmptyState
           icon={FileText}
-          title="No community submissions waiting"
-          description="Submissions sent from the Community Contributions page will appear here for administrator verification."
+          title="No submissions yet"
+          description="New contributor submissions will appear here."
         />
       ) : (
         <div className="space-y-4">

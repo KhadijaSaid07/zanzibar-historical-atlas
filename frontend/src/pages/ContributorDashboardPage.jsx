@@ -36,6 +36,7 @@ import { BrandLogo } from '../components/common/BrandLogo';
 import { Button } from '../components/common/Button';
 import { ConfirmDialog } from '../components/common/ConfirmDialog';
 import { EmptyState } from '../components/common/EmptyState';
+import { ProfileEditForm } from '../components/forms/ProfileEditForm';
 import { UserAccountMenu } from '../components/navigation/UserAccountMenu';
 import { useAuth } from '../context/AuthContext';
 import { ISLANDS, getRegionsByIsland } from '../data/regions';
@@ -1670,6 +1671,8 @@ export function ContributorDashboardPage() {
                     </div>
                   </div>
                 </div>
+
+                <ProfileEditForm />
               </motion.div>
             )}
           </AnimatePresence>
