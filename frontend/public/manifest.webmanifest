@@ -1,0 +1,16 @@
+{
+  "name": "Zanzibar Historical Atlas",
+  "short_name": "Zanzibar Atlas",
+  "description": "Discover the Past. Preserve Our History. Multilingual digital historical platform for Unguja and Pemba.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F4F7F6",
+  "theme_color": "#0E383A",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
