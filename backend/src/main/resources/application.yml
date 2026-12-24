@@ -1,5 +1,5 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
 
 spring:
   application:
@@ -20,3 +20,7 @@ spring:
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  admin:
+    name: ${ATLAS_ADMIN_NAME:Atlas Administrator}
+    email: ${ATLAS_ADMIN_EMAIL:admin@zanzibar-atlas.local}
+    password: ${ATLAS_ADMIN_PASSWORD:Admin@1234}

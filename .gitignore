@@ -10,4 +10,5 @@ backend/.env
 
 # OS & editor files
 .DS_Store
+.vscode/
 *.log
