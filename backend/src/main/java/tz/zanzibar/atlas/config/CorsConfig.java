@@ -9,17 +9,22 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
 
-    @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173}")
+    @Value("${app.cors.allowed-origins:http://localhost:5173,http://127.0.0.1:5173,https://zanzibar-historical-atlas.vercel.app}")
     private String allowedOrigins;
 
     @Override
     public void addCorsMappings(CorsRegistry registry) {
-        String[] origins = Arrays.stream(allowedOrigins.split(","))
-                .map(String::trim)
+        String[] originPatterns = java.util.stream.Stream.concat(
+                        Arrays.stream(allowedOrigins.split(","))
+                                .map(String::trim)
+                                .map(origin -> origin.replaceAll("/+$", ""))
+                                .filter(origin -> !origin.isEmpty()),
+                        java.util.stream.Stream.of("https://*.vercel.app"))
+                .distinct()
                 .toArray(String[]::new);
 
         registry.addMapping("/api/**")
-                .allowedOrigins(origins)
+                .allowedOriginPatterns(originPatterns)
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .allowCredentials(true);
