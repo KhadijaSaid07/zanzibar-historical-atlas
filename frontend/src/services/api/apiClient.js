@@ -18,7 +18,7 @@ export const USE_BACKEND_API =
  */
 export const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 90000,
   headers: {
     'Content-Type': 'application/json',
     Accept: 'application/json',
@@ -40,10 +40,14 @@ apiClient.interceptors.request.use((config) => {
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
-    const message =
-      error.response?.data?.message ||
-      error.message ||
-      'Unable to reach the server. Please try again.';
+    const isTimeout =
+      error.code === 'ECONNABORTED' ||
+      String(error.message || '').toLowerCase().includes('timeout');
+    const message = isTimeout
+      ? 'Server is waking up. Please wait a few seconds and try again.'
+      : error.response?.data?.message ||
+        error.message ||
+        'Unable to reach the server. Please try again.';
     return Promise.reject(new Error(message));
   }
 );

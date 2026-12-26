@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, KeyRound, Lock, Shield, UserPlus } from 'lucide-react';
 import { PageTransition } from '../components/animations/MotionPrimitives';
@@ -6,16 +6,23 @@ import { BrandLogo } from '../components/common/BrandLogo';
 import { Button } from '../components/common/Button';
 import { PasswordInput } from '../components/forms/PasswordInput';
 import { useAuth } from '../context/AuthContext';
+import { apiClient, USE_BACKEND_API } from '../services/api/apiClient';
 import { hasNumbers, stripNumbers } from '../utils/validation';
 
 /**
  * Dedicated full-screen authentication shell with NO navbar and NO footer.
+ * Pre-warms the Render backend on mount so free-tier cold starts finish faster.
  */
 function AuthCardShell({ icon: Icon, eyebrow, title, subtitle, children }) {
+  useEffect(() => {
+    if (!USE_BACKEND_API) return;
+    apiClient.get('/health').catch(() => {});
+  }, []);
+
   return (
     <PageTransition>
-      <div className="flex min-h-screen flex-col items-center justify-center bg-coastal-mist px-4 py-10">
-        <div className="mb-6 w-full max-w-md">
+      <div className="flex min-h-screen flex-col items-center justify-start bg-coastal-mist px-4 py-6 sm:justify-center sm:py-10">
+        <div className="mb-4 w-full max-w-md sm:mb-6">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-xs font-medium text-charcoal hover:text-terracotta"

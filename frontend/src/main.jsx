@@ -3,12 +3,12 @@ import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import App from './App.jsx';
 
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {
-      // Service worker registration is optional
-    });
-  });
+// Ensure browser-only access (unregister any previously installed PWA service worker)
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker
+    .getRegistrations()
+    .then((regs) => regs.forEach((reg) => reg.unregister()))
+    .catch(() => {});
 }
 
 createRoot(document.getElementById('root')).render(
