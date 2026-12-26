@@ -102,6 +102,7 @@ export function ContributorDashboardPage() {
     CONTRIBUTOR_SECTIONS.some((s) => s.id === requestedSection) ? requestedSection : 'overview'
   );
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [desktopSidebarVisible, setDesktopSidebarVisible] = useState(true);
 
   const [submissions, setSubmissions] = useState(() => getStoredContributions());
   const [history, setHistory] = useState(() => getContributorHistory(user?.email));
@@ -490,21 +491,30 @@ export function ContributorDashboardPage() {
   const hoverLift = prefersReducedMotion ? undefined : { y: -5, scale: 1.01 };
 
   return (
-    <div className="flex min-h-screen bg-ivory text-charcoal">
-      {/* Sidebar - pinned to viewport height so Sign Out is always visible */}
+    <div className="flex min-h-screen overflow-x-clip bg-ivory text-charcoal">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-charcoal/45 backdrop-blur-xs md:hidden"
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar - pinned at md+ (768px+, including mobile Desktop Site mode) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-68 shrink-0 flex-col bg-ocean-gallery text-ivory transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col bg-ocean-gallery text-ivory transition-transform duration-300 md:sticky md:top-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        } ${desktopSidebarVisible ? 'md:translate-x-0' : 'md:hidden'}`}
       >
-        <div className="flex items-center justify-between border-b border-sandstone/20 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-sandstone/20 px-4 py-4">
           <Link to="/" className="inline-block">
             <BrandLogo size="sm" tone="light" />
           </Link>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="rounded-lg p-1.5 text-ivory/80 hover:text-ivory lg:hidden cursor-pointer"
+            className="rounded-lg p-1.5 text-ivory/80 hover:text-ivory md:hidden cursor-pointer"
             aria-label="Close sidebar"
           >
             <X className="h-5 w-5" />
@@ -565,23 +575,29 @@ export function ContributorDashboardPage() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border-warm bg-soft-white/90 px-4 backdrop-blur-md sm:px-6">
-          <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-border-warm bg-soft-white/95 px-3 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open menu"
-              className="rounded-xl border border-border-warm p-2 text-charcoal lg:hidden cursor-pointer"
+              onClick={() => {
+                if (window.innerWidth >= 768) {
+                  setDesktopSidebarVisible((prev) => !prev);
+                } else {
+                  setSidebarOpen(true);
+                }
+              }}
+              aria-label="Toggle menu"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-warm bg-ivory text-charcoal transition-colors hover:border-heritage hover:text-heritage cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h1 className="font-editorial text-xl font-medium text-charcoal">
+            <h1 className="truncate font-editorial text-lg font-medium text-charcoal sm:text-xl">
               {CONTRIBUTOR_SECTIONS.find((s) => s.id === activeSection)?.label}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={openNotifications}
@@ -599,7 +615,7 @@ export function ContributorDashboardPage() {
           </div>
         </header>
 
-        <main className="flex-1 p-5 sm:p-8">
+        <main className="flex-1 p-4 sm:p-6 md:p-8">
           <AnimatePresence mode="wait">
             {/* OVERVIEW */}
             {activeSection === 'overview' && (
@@ -1354,7 +1370,7 @@ export function ContributorDashboardPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex rounded-full bg-surface-tinted p-1">
+                    <div className="inline-flex flex-wrap gap-1 rounded-2xl bg-surface-tinted p-1">
                       {[
                         { id: 'all', label: `All (${notifications.length})` },
                         {
@@ -1370,7 +1386,7 @@ export function ContributorDashboardPage() {
                           key={tab.id}
                           type="button"
                           onClick={() => setNotifFilter(tab.id)}
-                          className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
+                          className={`rounded-xl px-3 py-1.5 text-xs font-medium cursor-pointer ${
                             notifFilter === tab.id
                               ? 'bg-charcoal text-soft-white'
                               : 'text-charcoal'
@@ -1424,20 +1440,20 @@ export function ContributorDashboardPage() {
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.28, delay: idx * 0.04, ease: EASE }}
                           whileHover={hoverLift}
-                          className={`flex flex-col gap-3 rounded-[24px] bg-soft-white p-5 shadow-[0_12px_32px_-22px_rgba(14,56,58,0.16)] ring-1 transition-colors sm:flex-row sm:items-start sm:justify-between sm:p-6 ${
+                          className={`flex flex-col gap-3 overflow-hidden rounded-[22px] bg-soft-white p-4 shadow-[0_12px_32px_-22px_rgba(14,56,58,0.16)] ring-1 transition-colors sm:flex-row sm:items-start sm:justify-between sm:p-6 ${
                             isSelected ? 'ring-2 ring-heritage bg-surface-tinted/30' : 'ring-border-warm'
                           }`}
                         >
-                          <div className="flex items-start gap-3.5">
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
                             <input
                               type="checkbox"
                               checked={isSelected}
                               onChange={() => toggleSelectNotification(notif.id)}
                               aria-label={`Select notification ${notif.title}`}
-                              className="mt-3 h-4 w-4 shrink-0 rounded accent-heritage cursor-pointer"
+                              className="mt-2.5 h-4 w-4 shrink-0 rounded accent-heritage cursor-pointer"
                             />
                             <span
-                              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
                                 isApproved
                                   ? 'bg-emerald-50 text-emerald-700'
                                   : isRejected
@@ -1454,9 +1470,9 @@ export function ContributorDashboardPage() {
                               )}
                             </span>
 
-                            <div>
+                            <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="font-editorial text-lg font-medium text-charcoal">
+                                <h3 className="break-words font-editorial text-base font-medium text-charcoal sm:text-lg">
                                   {notif.title}
                                 </h3>
                                 <span
@@ -1465,17 +1481,17 @@ export function ContributorDashboardPage() {
                                   {notif.status}
                                 </span>
                               </div>
-                              <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                              <p className="mt-1.5 break-words text-xs leading-relaxed text-ink-muted sm:text-sm">
                                 {notif.message}
                               </p>
-                              <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-medium text-olive">
-                                <Calendar className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                              <p className="mt-2.5 inline-flex flex-wrap items-center gap-1.5 text-xs font-medium text-olive">
+                                <Calendar className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
                                 <span>{formatFullDayDateTime(notif.timestamp)}</span>
                               </p>
                             </div>
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-2 self-end sm:self-start">
+                          <div className="flex shrink-0 items-center gap-2 self-start">
                             <button
                               type="button"
                               onClick={() => clearOneNotification(notif.id)}

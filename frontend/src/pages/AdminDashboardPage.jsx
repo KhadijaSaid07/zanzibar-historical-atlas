@@ -151,6 +151,7 @@ export function AdminDashboardPage() {
     ADMIN_SECTIONS.some((s) => s.id === requestedSection) ? requestedSection : 'overview'
   );
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [desktopSidebarVisible, setDesktopSidebarVisible] = useState(true);
   const [logs, setLogs] = useState(() => getActivityLogs());
   const [pendingNotifCount, setPendingNotifCount] = useState(0);
   const [openGroupId, setOpenGroupId] = useState('users');
@@ -267,21 +268,30 @@ export function AdminDashboardPage() {
   const feedbackCount = getPrivateFeedbackList().length;
 
   return (
-    <div className="flex min-h-screen bg-ivory text-charcoal">
-      {/* Sidebar - pinned to viewport height so Sign Out stays visible */}
+    <div className="flex min-h-screen overflow-x-clip bg-ivory text-charcoal">
+      {/* Mobile Sidebar Backdrop */}
+      {sidebarOpen && (
+        <div
+          onClick={() => setSidebarOpen(false)}
+          className="fixed inset-0 z-30 bg-charcoal/45 backdrop-blur-xs md:hidden"
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar - pinned at md+ (768px+, including mobile Desktop Site mode) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-72 shrink-0 flex-col bg-ocean-gallery text-ivory transition-transform duration-300 lg:sticky lg:top-0 lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex h-screen w-64 shrink-0 flex-col bg-ocean-gallery text-ivory transition-transform duration-300 md:sticky md:top-0 ${
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        } ${desktopSidebarVisible ? 'md:translate-x-0' : 'md:hidden'}`}
       >
-        <div className="flex items-center justify-between border-b border-sandstone/20 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-sandstone/20 px-4 py-4">
           <Link to="/" className="inline-block">
             <BrandLogo size="sm" tone="light" />
           </Link>
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
-            className="rounded-lg p-1.5 text-ivory/80 hover:text-ivory lg:hidden cursor-pointer"
+            className="rounded-lg p-1.5 text-ivory/80 hover:text-ivory md:hidden cursor-pointer"
             aria-label="Close sidebar"
           >
             <X className="h-5 w-5" />
@@ -407,23 +417,29 @@ export function AdminDashboardPage() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border-warm bg-soft-white/95 px-4 backdrop-blur-md sm:px-6">
-          <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-border-warm bg-soft-white/95 px-3 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <button
               type="button"
-              onClick={() => setSidebarOpen(true)}
-              aria-label="Open admin menu"
-              className="rounded-xl border border-border-warm p-2 text-charcoal lg:hidden cursor-pointer"
+              onClick={() => {
+                if (window.innerWidth >= 768) {
+                  setDesktopSidebarVisible((prev) => !prev);
+                } else {
+                  setSidebarOpen(true);
+                }
+              }}
+              aria-label="Toggle admin menu"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-warm bg-ivory text-charcoal transition-colors hover:border-heritage hover:text-heritage cursor-pointer"
             >
               <Menu className="h-5 w-5" />
             </button>
-            <h1 className="font-editorial text-xl font-medium text-charcoal">
+            <h1 className="truncate font-editorial text-lg font-medium text-charcoal sm:text-xl">
               {ADMIN_SECTIONS.find((s) => s.id === activeSection)?.label}
             </h1>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={() => setActiveSection('notifications')}
@@ -444,7 +460,7 @@ export function AdminDashboardPage() {
           </div>
         </header>
 
-        <main className="flex-1 p-5 sm:p-8">
+        <main className="flex-1 p-4 sm:p-6 md:p-8">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSection}

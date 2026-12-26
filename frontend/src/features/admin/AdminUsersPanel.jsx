@@ -191,33 +191,33 @@ export function AdminUsersPanel({ onLog }) {
             <span>Refresh</span>
           </button>
 
-          <div className="inline-flex flex-wrap rounded-full bg-surface-tinted p-1">
-          {[
-            { id: 'ALL', label: `All (${users.length})` },
-            {
-              id: 'PENDING',
-              label: `Pending (${users.filter((u) => u.status === 'Pending Approval').length})`,
-            },
-            {
-              id: 'CONTRIBUTORS',
-              label: `Contributors (${users.filter((u) => u.role === 'CONTRIBUTOR').length})`,
-            },
-            {
-              id: 'ADMINS',
-              label: `Admins (${users.filter((u) => u.role !== 'CONTRIBUTOR').length})`,
-            },
-          ].map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setRoleFilter(tab.id)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
-                roleFilter === tab.id ? 'bg-charcoal text-soft-white' : 'text-charcoal'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+          <div className="inline-flex flex-wrap gap-1 rounded-2xl bg-surface-tinted p-1">
+            {[
+              { id: 'ALL', label: `All (${users.length})` },
+              {
+                id: 'PENDING',
+                label: `Pending (${users.filter((u) => u.status === 'Pending Approval').length})`,
+              },
+              {
+                id: 'CONTRIBUTORS',
+                label: `Contributors (${users.filter((u) => u.role === 'CONTRIBUTOR').length})`,
+              },
+              {
+                id: 'ADMINS',
+                label: `Admins (${users.filter((u) => u.role !== 'CONTRIBUTOR').length})`,
+              },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setRoleFilter(tab.id)}
+                className={`rounded-xl px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                  roleFilter === tab.id ? 'bg-charcoal text-soft-white' : 'text-charcoal'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
           </div>
         </div>
       </div>

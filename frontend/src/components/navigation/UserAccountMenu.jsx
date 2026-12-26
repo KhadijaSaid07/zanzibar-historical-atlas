@@ -81,16 +81,16 @@ export function UserAccountMenu({ isDark = false, compact = false, onSelectProfi
         onClick={() => setOpen((prev) => !prev)}
         aria-expanded={open}
         aria-haspopup="true"
-        className={`inline-flex items-center gap-2 rounded-full transition-all duration-200 cursor-pointer ${
+        className={`inline-flex shrink-0 items-center gap-1.5 sm:gap-2 rounded-full transition-all duration-200 cursor-pointer ${
           compact
-            ? 'h-10 border border-border-warm bg-ivory pr-3 pl-1.5 text-xs text-charcoal hover:border-heritage'
+            ? 'h-10 border border-border-warm bg-ivory pr-2 sm:pr-3 pl-1.5 text-xs text-charcoal hover:border-heritage'
             : `h-[54px] pr-3.5 pl-2 text-[13px] ${
                 isDark ? 'pill-surface-dark text-ivory' : 'pill-surface text-charcoal'
               }`
         }`}
       >
         <span
-          className={`flex items-center justify-center rounded-full font-semibold ${
+          className={`flex shrink-0 items-center justify-center rounded-full font-semibold ${
             compact ? 'h-7 w-7 text-xs' : 'h-9 w-9 text-sm'
           } ${
             isDark
@@ -100,7 +100,11 @@ export function UserAccountMenu({ isDark = false, compact = false, onSelectProfi
         >
           {initial}
         </span>
-        <span className="max-w-[120px] truncate font-medium">
+        <span
+          className={`truncate font-medium ${
+            compact ? 'hidden sm:inline max-w-[130px]' : 'max-w-[120px]'
+          }`}
+        >
           {user.name}
         </span>
         <ChevronDown

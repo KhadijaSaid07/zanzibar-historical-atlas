@@ -289,7 +289,7 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
             <span>Refresh</span>
           </button>
 
-          <div className="inline-flex flex-wrap rounded-full bg-surface-tinted p-1">
+          <div className="inline-flex flex-wrap gap-1 rounded-2xl bg-surface-tinted p-1">
             {[
               { id: 'all', label: `All (${counts.all})` },
               { id: 'pending', label: `Pending (${counts.pending})` },
@@ -300,7 +300,7 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
                 key={tab.id}
                 type="button"
                 onClick={() => setFilter(tab.id)}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-medium cursor-pointer ${
+                className={`rounded-xl px-3 py-1.5 text-xs font-medium cursor-pointer ${
                   filter === tab.id ? 'bg-charcoal text-soft-white' : 'text-charcoal'
                 }`}
               >
@@ -363,21 +363,21 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.28, delay: idx * 0.03, ease: EASE }}
                 whileHover={prefersReducedMotion ? undefined : { y: -3 }}
-                className={`flex flex-col gap-4 rounded-[24px] bg-soft-white p-5 shadow-[0_12px_30px_-22px_rgba(14,56,58,0.16)] ring-1 transition-all sm:p-6 ${
+                className={`flex flex-col gap-4 overflow-hidden rounded-[22px] bg-soft-white p-4 shadow-[0_12px_30px_-22px_rgba(14,56,58,0.16)] ring-1 transition-all sm:p-6 ${
                   isSelected ? 'ring-2 ring-heritage bg-surface-tinted/30' : 'ring-border-warm'
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3.5">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
                     <input
                       type="checkbox"
                       checked={isSelected}
                       onChange={() => toggleSelect(item.id)}
                       aria-label={`Select ${item.title}`}
-                      className="mt-3 h-4 w-4 shrink-0 rounded accent-heritage cursor-pointer"
+                      className="mt-2.5 h-4 w-4 shrink-0 rounded accent-heritage cursor-pointer"
                     />
                     <span
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
                         item.bucket === 'approved'
                           ? 'bg-emerald-50 text-emerald-700'
                           : item.bucket === 'rejected'
@@ -388,9 +388,9 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </span>
 
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-editorial text-lg font-medium text-charcoal">
+                        <h3 className="break-words font-editorial text-base font-medium text-charcoal sm:text-lg">
                           {item.title}
                         </h3>
                         <span
@@ -399,9 +399,11 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
                           {item.status}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-ink-muted">{item.details}</p>
-                      <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-olive">
-                        <Calendar className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+                      <p className="mt-1 break-words text-xs leading-relaxed text-ink-muted">
+                        {item.details}
+                      </p>
+                      <p className="mt-2 inline-flex flex-wrap items-center gap-1.5 text-xs font-medium text-olive">
+                        <Calendar className="h-3.5 w-3.5 shrink-0 text-gold" aria-hidden="true" />
                         <span>{formatFullDayDateTime(item.timestamp)}</span>
                       </p>
                     </div>
@@ -410,7 +412,7 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
                   <button
                     type="button"
                     onClick={() => clearOne(item.id)}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-surface-tinted px-3.5 py-1.5 text-xs font-medium text-heritage transition-colors hover:bg-charcoal hover:text-soft-white cursor-pointer"
+                    className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-surface-tinted px-3.5 py-1.5 text-xs font-medium text-heritage transition-colors hover:bg-charcoal hover:text-soft-white cursor-pointer"
                   >
                     <CheckCheck className="h-3.5 w-3.5" />
                     <span>Mark as Read</span>
@@ -418,7 +420,7 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
                 </div>
 
                 {/* Direct Inline Modify / Approve / Reject Controls */}
-                <div className="flex flex-wrap items-center gap-2 border-t border-border-warm pt-3 pl-8">
+                <div className="flex flex-wrap items-center gap-2 border-t border-border-warm pt-3 sm:pl-10">
                   {item.sourceType === 'user' && (
                     <>
                       {item.status !== 'Active' && (
