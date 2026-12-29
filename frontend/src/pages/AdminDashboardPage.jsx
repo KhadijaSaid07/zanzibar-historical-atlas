@@ -201,25 +201,22 @@ export function AdminDashboardPage() {
 
   useEffect(() => {
     if (!isAdmin) return;
-    let cleared = [];
+    let readIds = [];
     try {
-      const raw = window.localStorage.getItem('zha_admin_notif_cleared_v1');
-      cleared = raw ? JSON.parse(raw) : [];
+      const raw = window.localStorage.getItem('zha_admin_notif_read_v1');
+      readIds = raw ? JSON.parse(raw) : [];
     } catch {
-      cleared = [];
+      readIds = [];
     }
 
     if (!USE_BACKEND_API) {
-      const pendingContribs = getStoredContributions().filter(
-        (c) =>
-          c.status !== 'Approved' &&
-          c.status !== 'Rejected' &&
-          !cleared.includes(`contrib-${c.id}-${c.status}`)
+      const unreadContribs = getStoredContributions().filter(
+        (c) => !readIds.includes(`contrib-${c.id}-${c.status}`)
       ).length;
-      const openFb = getPrivateFeedbackList().filter(
-        (f) => f.status !== 'Resolved' && !cleared.includes(`feedback-${f.id}-${f.status}`)
+      const unreadFb = getPrivateFeedbackList().filter(
+        (f) => !readIds.includes(`feedback-${f.id}-${f.status || 'New'}`)
       ).length;
-      setPendingNotifCount(pendingContribs + openFb);
+      setPendingNotifCount(unreadContribs + unreadFb);
       return;
     }
 
@@ -235,12 +232,12 @@ export function AdminDashboardPage() {
       apiClient.get('/admin/contributions'),
       apiClient.get('/admin/feedback'),
     ]).then(([uRes, cRes, fRes]) => {
-      const pendingUsers =
+      const unreadUsers =
         uRes.status === 'fulfilled' && Array.isArray(uRes.value.data)
           ? uRes.value.data.filter(
               (u) =>
-                u.status === 'Pending Approval' &&
-                !cleared.includes(`user-${u.id}-${u.status}`)
+                u.role === 'CONTRIBUTOR' &&
+                !readIds.includes(`user-${u.id}-${u.status}`)
             ).length
           : 0;
       const contribsList =
@@ -251,22 +248,15 @@ export function AdminDashboardPage() {
       if (contribsList) setLiveContributionsCount(contribsList.length);
       if (feedbackList) setLiveFeedbackCount(feedbackList.length);
 
-      const pendingContribs = contribsList
-        ? contribsList.filter(
-            (c) =>
-              c.status !== 'Approved' &&
-              c.status !== 'Rejected' &&
-              !cleared.includes(`contrib-${c.id}-${c.status}`)
-          ).length
+      const unreadContribs = contribsList
+        ? contribsList.filter((c) => !readIds.includes(`contrib-${c.id}-${c.status}`)).length
         : 0;
-      const openFb = feedbackList
+      const unreadFb = feedbackList
         ? feedbackList.filter(
-            (f) =>
-              f.status !== 'Resolved' &&
-              !cleared.includes(`feedback-${f.id}-${f.status}`)
+            (f) => !readIds.includes(`feedback-${f.id}-${f.status || 'New'}`)
           ).length
         : 0;
-      setPendingNotifCount(pendingUsers + pendingContribs + openFb);
+      setPendingNotifCount(unreadUsers + unreadContribs + unreadFb);
     });
   }, [isAdmin, activeSection]);
 

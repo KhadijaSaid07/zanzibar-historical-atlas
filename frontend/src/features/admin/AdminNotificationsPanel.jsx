@@ -26,7 +26,7 @@ import {
 } from '../../services/contributionsService';
 import { fetchAdminFeedbackList, updateFeedbackRecord } from '../../services/feedbackService';
 
-const ADMIN_NOTIF_CLEARED_KEY = 'zha_admin_notif_cleared_v1';
+const ADMIN_NOTIF_READ_KEY = 'zha_admin_notif_read_v1';
 const EASE = [0.22, 1, 0.36, 1];
 
 function formatFullDayDateTime(value) {
@@ -69,9 +69,9 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
   const [notice, setNotice] = useState('');
   const [pendingDelete, setPendingDelete] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [clearedIds, setClearedIds] = useState(() => {
+  const [readIds, setReadIds] = useState(() => {
     try {
-      const raw = window.localStorage.getItem(ADMIN_NOTIF_CLEARED_KEY);
+      const raw = window.localStorage.getItem(ADMIN_NOTIF_READ_KEY);
       return raw ? JSON.parse(raw) : [];
     } catch {
       return [];
@@ -164,45 +164,49 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
       });
     });
 
-    return list
-      .filter((item) => !clearedIds.includes(item.id))
-      .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
-  }, [users, contributions, feedback, clearedIds]);
+    return list.sort(
+      (a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
+    );
+  }, [users, contributions, feedback]);
 
   useEffect(() => {
     if (onCountChange) {
-      onCountChange(notifications.filter((n) => n.bucket === 'pending').length);
+      const unreadCount = notifications.filter((n) => !readIds.includes(n.id)).length;
+      onCountChange(unreadCount);
     }
-  }, [notifications, onCountChange]);
+  }, [notifications, readIds, onCountChange]);
 
   const filtered = useMemo(() => {
     if (filter === 'all') return notifications;
+    if (filter === 'unread') return notifications.filter((n) => !readIds.includes(n.id));
     return notifications.filter((n) => n.bucket === filter);
-  }, [notifications, filter]);
+  }, [notifications, filter, readIds]);
 
-  const persistCleared = (ids) => {
-    setClearedIds(ids);
+  const persistReadIds = (ids) => {
+    setReadIds(ids);
     try {
-      window.localStorage.setItem(ADMIN_NOTIF_CLEARED_KEY, JSON.stringify(ids));
+      window.localStorage.setItem(ADMIN_NOTIF_READ_KEY, JSON.stringify(ids));
     } catch {
       // Ignore storage errors
     }
   };
 
-  const clearOne = (id) => {
-    persistCleared(Array.from(new Set([...clearedIds, id])));
+  const toggleReadOne = (id) => {
+    const isRead = readIds.includes(id);
+    const next = isRead ? readIds.filter((item) => item !== id) : Array.from(new Set([...readIds, id]));
+    persistReadIds(next);
     setSelectedIds((prev) => prev.filter((item) => item !== id));
   };
 
-  const clearSelected = () => {
+  const markSelectedRead = () => {
     if (selectedIds.length === 0) return;
-    persistCleared(Array.from(new Set([...clearedIds, ...selectedIds])));
+    persistReadIds(Array.from(new Set([...readIds, ...selectedIds])));
     setSelectedIds([]);
   };
 
-  const clearAll = () => {
+  const markAllRead = () => {
     if (notifications.length === 0) return;
-    persistCleared(Array.from(new Set([...clearedIds, ...notifications.map((n) => n.id)])));
+    persistReadIds(Array.from(new Set([...readIds, ...notifications.map((n) => n.id)])));
     setSelectedIds([]);
   };
 
@@ -260,6 +264,7 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
 
   const counts = {
     all: notifications.length,
+    unread: notifications.filter((n) => !readIds.includes(n.id)).length,
     pending: notifications.filter((n) => n.bucket === 'pending').length,
     approved: notifications.filter((n) => n.bucket === 'approved').length,
     rejected: notifications.filter((n) => n.bucket === 'rejected').length,
@@ -292,6 +297,7 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
           <div className="inline-flex flex-wrap gap-1 rounded-2xl bg-surface-tinted p-1">
             {[
               { id: 'all', label: `All (${counts.all})` },
+              { id: 'unread', label: `Unread (${counts.unread})` },
               { id: 'pending', label: `Pending (${counts.pending})` },
               { id: 'approved', label: `Approved (${counts.approved})` },
               { id: 'rejected', label: `Rejected (${counts.rejected})` },
@@ -312,7 +318,7 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
           {selectedIds.length > 0 && (
             <button
               type="button"
-              onClick={clearSelected}
+              onClick={markSelectedRead}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-charcoal px-3.5 text-xs font-medium text-soft-white hover:bg-heritage cursor-pointer"
             >
               <CheckCheck className="h-3.5 w-3.5" />
@@ -320,10 +326,10 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
             </button>
           )}
 
-          {notifications.length > 0 && (
+          {counts.unread > 0 && (
             <button
               type="button"
-              onClick={clearAll}
+              onClick={markAllRead}
               className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-surface-tinted px-3.5 text-xs font-medium text-heritage hover:bg-charcoal hover:text-soft-white cursor-pointer"
             >
               <CheckCheck className="h-3.5 w-3.5" />
@@ -349,6 +355,7 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
         <div className="space-y-3.5">
           {filtered.map((item, idx) => {
             const isSelected = selectedIds.includes(item.id);
+            const isRead = readIds.includes(item.id);
             const Icon =
               item.sourceType === 'user'
                 ? Users
@@ -363,8 +370,12 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.28, delay: idx * 0.03, ease: EASE }}
                 whileHover={prefersReducedMotion ? undefined : { y: -3 }}
-                className={`flex flex-col gap-4 overflow-hidden rounded-[22px] bg-soft-white p-4 shadow-[0_12px_30px_-22px_rgba(14,56,58,0.16)] ring-1 transition-all sm:p-6 ${
-                  isSelected ? 'ring-2 ring-heritage bg-surface-tinted/30' : 'ring-border-warm'
+                className={`flex flex-col gap-4 overflow-hidden rounded-[22px] p-4 shadow-[0_12px_30px_-22px_rgba(14,56,58,0.16)] ring-1 transition-all sm:p-6 ${
+                  isSelected
+                    ? 'bg-surface-tinted/35 ring-2 ring-heritage'
+                    : isRead
+                      ? 'bg-soft-white/75 ring-border-warm/80'
+                      : 'bg-soft-white ring-gold/60'
                 }`}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -390,7 +401,17 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="break-words font-editorial text-base font-medium text-charcoal sm:text-lg">
+                        {!isRead && (
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full bg-terracotta"
+                            aria-label="Unread notification"
+                          />
+                        )}
+                        <h3
+                          className={`break-words font-editorial text-base sm:text-lg ${
+                            isRead ? 'font-normal text-charcoal/80' : 'font-semibold text-charcoal'
+                          }`}
+                        >
                           {item.title}
                         </h3>
                         <span
@@ -398,6 +419,12 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
                         >
                           {item.status}
                         </span>
+                        {isRead && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-ivory px-2.5 py-0.5 text-[10px] font-semibold text-olive ring-1 ring-border-warm">
+                            <CheckCheck className="h-3 w-3 text-heritage" aria-hidden="true" />
+                            <span>Read</span>
+                          </span>
+                        )}
                       </div>
                       <p className="mt-1 break-words text-xs leading-relaxed text-ink-muted">
                         {item.details}
@@ -411,11 +438,15 @@ export function AdminNotificationsPanel({ onNavigate, onLog, onCountChange }) {
 
                   <button
                     type="button"
-                    onClick={() => clearOne(item.id)}
-                    className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-surface-tinted px-3.5 py-1.5 text-xs font-medium text-heritage transition-colors hover:bg-charcoal hover:text-soft-white cursor-pointer"
+                    onClick={() => toggleReadOne(item.id)}
+                    className={`inline-flex shrink-0 items-center gap-1.5 self-start rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      isRead
+                        ? 'bg-ivory text-olive ring-1 ring-border-strong hover:bg-surface-tinted hover:text-charcoal'
+                        : 'bg-surface-tinted text-heritage hover:bg-charcoal hover:text-soft-white'
+                    }`}
                   >
                     <CheckCheck className="h-3.5 w-3.5" />
-                    <span>Mark as Read</span>
+                    <span>{isRead ? 'Mark as Unread' : 'Mark as Read'}</span>
                   </button>
                 </div>
 

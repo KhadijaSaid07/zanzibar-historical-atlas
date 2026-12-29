@@ -437,36 +437,32 @@ export function ContributorDashboardPage() {
         });
       }
     });
-    return items
-      .filter((item) => !clearedIds.includes(item.id))
-      .sort((a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime());
-  }, [mySubmissions, user, clearedIds]);
+    return items.sort(
+      (a, b) => new Date(b.timestamp || 0).getTime() - new Date(a.timestamp || 0).getTime()
+    );
+  }, [mySubmissions, user]);
 
   const unreadCount = notifications.filter((n) => !seenIds.includes(n.id)).length;
 
-  const persistClearedIds = (ids) => {
-    setClearedIds(ids);
+  const persistSeenIds = (ids) => {
+    setSeenIds(ids);
     try {
-      window.localStorage.setItem(NOTIF_CLEARED_KEY, JSON.stringify(ids));
+      window.localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify(ids));
     } catch {
       // Ignore storage errors
     }
   };
 
-  const clearOneNotification = (id) => {
-    persistClearedIds(Array.from(new Set([...clearedIds, id])));
+  const toggleReadNotification = (id) => {
+    const isRead = seenIds.includes(id);
+    const next = isRead ? seenIds.filter((item) => item !== id) : Array.from(new Set([...seenIds, id]));
+    persistSeenIds(next);
     setSelectedNotifIds((prev) => prev.filter((item) => item !== id));
   };
 
-  const clearSelectedNotifications = () => {
+  const markSelectedNotificationsRead = () => {
     if (selectedNotifIds.length === 0) return;
-    persistClearedIds(Array.from(new Set([...clearedIds, ...selectedNotifIds])));
-    setSelectedNotifIds([]);
-  };
-
-  const clearAllNotifications = () => {
-    if (notifications.length === 0) return;
-    persistClearedIds(Array.from(new Set([...clearedIds, ...notifications.map((n) => n.id)])));
+    persistSeenIds(Array.from(new Set([...seenIds, ...selectedNotifIds])));
     setSelectedNotifIds([]);
   };
 
@@ -477,13 +473,9 @@ export function ContributorDashboardPage() {
   };
 
   const markAllNotificationsRead = () => {
-    const allIds = Array.from(new Set([...seenIds, ...notifications.map((n) => n.id)]));
-    setSeenIds(allIds);
-    try {
-      window.localStorage.setItem(NOTIF_SEEN_KEY, JSON.stringify(allIds));
-    } catch {
-      // Ignore storage errors
-    }
+    if (notifications.length === 0) return;
+    persistSeenIds(Array.from(new Set([...seenIds, ...notifications.map((n) => n.id)])));
+    setSelectedNotifIds([]);
   };
 
   const openNotifications = () => {
@@ -1408,7 +1400,7 @@ export function ContributorDashboardPage() {
                     {selectedNotifIds.length > 0 && (
                       <button
                         type="button"
-                        onClick={clearSelectedNotifications}
+                        onClick={markSelectedNotificationsRead}
                         className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-charcoal px-3.5 text-xs font-medium text-soft-white hover:bg-heritage cursor-pointer"
                       >
                         <CheckCheck className="h-3.5 w-3.5" />
@@ -1416,10 +1408,10 @@ export function ContributorDashboardPage() {
                       </button>
                     )}
 
-                    {notifications.length > 0 && (
+                    {unreadCount > 0 && (
                       <button
                         type="button"
-                        onClick={clearAllNotifications}
+                        onClick={markAllNotificationsRead}
                         className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-surface-tinted px-3.5 text-xs font-medium text-heritage hover:bg-charcoal hover:text-soft-white cursor-pointer"
                       >
                         <CheckCheck className="h-3.5 w-3.5" />
@@ -1441,6 +1433,7 @@ export function ContributorDashboardPage() {
                       const isApproved = notif.kind === 'approved';
                       const isRejected = notif.kind === 'rejected';
                       const isSelected = selectedNotifIds.includes(notif.id);
+                      const isRead = seenIds.includes(notif.id);
                       return (
                         <motion.article
                           key={notif.id}
@@ -1448,8 +1441,12 @@ export function ContributorDashboardPage() {
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ duration: 0.28, delay: idx * 0.04, ease: EASE }}
                           whileHover={hoverLift}
-                          className={`flex flex-col gap-3 overflow-hidden rounded-[22px] bg-soft-white p-4 shadow-[0_12px_32px_-22px_rgba(14,56,58,0.16)] ring-1 transition-colors sm:flex-row sm:items-start sm:justify-between sm:p-6 ${
-                            isSelected ? 'ring-2 ring-heritage bg-surface-tinted/30' : 'ring-border-warm'
+                          className={`flex flex-col gap-3 overflow-hidden rounded-[22px] p-4 shadow-[0_12px_32px_-22px_rgba(14,56,58,0.16)] ring-1 transition-colors sm:flex-row sm:items-start sm:justify-between sm:p-6 ${
+                            isSelected
+                              ? 'bg-surface-tinted/35 ring-2 ring-heritage'
+                              : isRead
+                                ? 'bg-soft-white/75 ring-border-warm/80'
+                                : 'bg-soft-white ring-gold/60'
                           }`}
                         >
                           <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -1480,7 +1477,17 @@ export function ContributorDashboardPage() {
 
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="break-words font-editorial text-base font-medium text-charcoal sm:text-lg">
+                                {!isRead && (
+                                  <span
+                                    className="h-2 w-2 shrink-0 rounded-full bg-terracotta"
+                                    aria-label="Unread notification"
+                                  />
+                                )}
+                                <h3
+                                  className={`break-words font-editorial text-base sm:text-lg ${
+                                    isRead ? 'font-normal text-charcoal/80' : 'font-semibold text-charcoal'
+                                  }`}
+                                >
                                   {notif.title}
                                 </h3>
                                 <span
@@ -1488,6 +1495,12 @@ export function ContributorDashboardPage() {
                                 >
                                   {notif.status}
                                 </span>
+                                {isRead && (
+                                  <span className="inline-flex items-center gap-1 rounded-full bg-ivory px-2.5 py-0.5 text-[10px] font-semibold text-olive ring-1 ring-border-warm">
+                                    <CheckCheck className="h-3 w-3 text-heritage" aria-hidden="true" />
+                                    <span>Read</span>
+                                  </span>
+                                )}
                               </div>
                               <p className="mt-1.5 break-words text-xs leading-relaxed text-ink-muted sm:text-sm">
                                 {notif.message}
@@ -1502,11 +1515,15 @@ export function ContributorDashboardPage() {
                           <div className="flex shrink-0 items-center gap-2 self-start">
                             <button
                               type="button"
-                              onClick={() => clearOneNotification(notif.id)}
-                              className="inline-flex items-center gap-1.5 rounded-full bg-surface-tinted px-3.5 py-1.5 text-xs font-medium text-heritage transition-colors hover:bg-charcoal hover:text-soft-white cursor-pointer"
+                              onClick={() => toggleReadNotification(notif.id)}
+                              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                                isRead
+                                  ? 'bg-ivory text-olive ring-1 ring-border-strong hover:bg-surface-tinted hover:text-charcoal'
+                                  : 'bg-surface-tinted text-heritage hover:bg-charcoal hover:text-soft-white'
+                              }`}
                             >
                               <CheckCheck className="h-3.5 w-3.5" />
-                              <span>Mark as Read</span>
+                              <span>{isRead ? 'Mark as Unread' : 'Mark as Read'}</span>
                             </button>
                           </div>
                         </motion.article>
