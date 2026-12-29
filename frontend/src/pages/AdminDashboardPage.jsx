@@ -144,24 +144,38 @@ function formatFullDayDateTime(value) {
  */
 export function AdminDashboardPage() {
   const { user, isAdmin, logout } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
   const requestedSection = searchParams.get('section');
-  const [activeSection, setActiveSection] = useState(
-    ADMIN_SECTIONS.some((s) => s.id === requestedSection) ? requestedSection : 'overview'
-  );
+  const initialSection = ADMIN_SECTIONS.some((s) => s.id === requestedSection)
+    ? requestedSection
+    : 'overview';
+  const [activeSection, setActiveSection] = useState(initialSection);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [desktopSidebarVisible, setDesktopSidebarVisible] = useState(true);
   const [logs, setLogs] = useState(() => getActivityLogs());
   const [pendingNotifCount, setPendingNotifCount] = useState(0);
-  const [openGroupId, setOpenGroupId] = useState('users');
+  const [liveContributionsCount, setLiveContributionsCount] = useState(
+    () => getStoredContributions().length
+  );
+  const [liveFeedbackCount, setLiveFeedbackCount] = useState(
+    () => getPrivateFeedbackList().length
+  );
+  const [openGroupId, setOpenGroupId] = useState(() => {
+    const parentGroup = ADMIN_SIDEBAR_GROUPS.find((g) =>
+      g.items.some((item) => item.id === initialSection)
+    );
+    return parentGroup ? parentGroup.id : 'users';
+  });
   const hoverLift = prefersReducedMotion ? undefined : { y: -5, scale: 1.01 };
 
   const selectSection = (sectionId) => {
-    setActiveSection(sectionId);
+    const nextSection = ADMIN_SECTIONS.some((s) => s.id === sectionId) ? sectionId : 'overview';
+    setActiveSection(nextSection);
     setSidebarOpen(false);
+    setSearchParams(nextSection === 'overview' ? {} : { section: nextSection });
     const parentGroup = ADMIN_SIDEBAR_GROUPS.find((g) =>
-      g.items.some((item) => item.id === sectionId)
+      g.items.some((item) => item.id === nextSection)
     );
     if (parentGroup) {
       setOpenGroupId(parentGroup.id);
@@ -173,8 +187,15 @@ export function AdminDashboardPage() {
   };
 
   useEffect(() => {
-    if (requestedSection && ADMIN_SECTIONS.some((s) => s.id === requestedSection)) {
-      setActiveSection(requestedSection);
+    const nextSection = ADMIN_SECTIONS.some((s) => s.id === requestedSection)
+      ? requestedSection
+      : 'overview';
+    setActiveSection(nextSection);
+    const parentGroup = ADMIN_SIDEBAR_GROUPS.find((g) =>
+      g.items.some((item) => item.id === nextSection)
+    );
+    if (parentGroup) {
+      setOpenGroupId(parentGroup.id);
     }
   }, [requestedSection]);
 
@@ -222,23 +243,29 @@ export function AdminDashboardPage() {
                 !cleared.includes(`user-${u.id}-${u.status}`)
             ).length
           : 0;
-      const pendingContribs =
-        cRes.status === 'fulfilled' && Array.isArray(cRes.value.data)
-          ? cRes.value.data.filter(
-              (c) =>
-                c.status !== 'Approved' &&
-                c.status !== 'Rejected' &&
-                !cleared.includes(`contrib-${c.id}-${c.status}`)
-            ).length
-          : 0;
-      const openFb =
-        fRes.status === 'fulfilled' && Array.isArray(fRes.value.data)
-          ? fRes.value.data.filter(
-              (f) =>
-                f.status !== 'Resolved' &&
-                !cleared.includes(`feedback-${f.id}-${f.status}`)
-            ).length
-          : 0;
+      const contribsList =
+        cRes.status === 'fulfilled' && Array.isArray(cRes.value.data) ? cRes.value.data : null;
+      const feedbackList =
+        fRes.status === 'fulfilled' && Array.isArray(fRes.value.data) ? fRes.value.data : null;
+
+      if (contribsList) setLiveContributionsCount(contribsList.length);
+      if (feedbackList) setLiveFeedbackCount(feedbackList.length);
+
+      const pendingContribs = contribsList
+        ? contribsList.filter(
+            (c) =>
+              c.status !== 'Approved' &&
+              c.status !== 'Rejected' &&
+              !cleared.includes(`contrib-${c.id}-${c.status}`)
+          ).length
+        : 0;
+      const openFb = feedbackList
+        ? feedbackList.filter(
+            (f) =>
+              f.status !== 'Resolved' &&
+              !cleared.includes(`feedback-${f.id}-${f.status}`)
+          ).length
+        : 0;
       setPendingNotifCount(pendingUsers + pendingContribs + openFb);
     });
   }, [isAdmin, activeSection]);
@@ -264,8 +291,8 @@ export function AdminDashboardPage() {
     );
   }
 
-  const contributionsCount = getStoredContributions().length;
-  const feedbackCount = getPrivateFeedbackList().length;
+  const contributionsCount = liveContributionsCount;
+  const feedbackCount = liveFeedbackCount;
 
   return (
     <div className="flex min-h-screen overflow-x-clip bg-ivory text-charcoal">
@@ -442,7 +469,7 @@ export function AdminDashboardPage() {
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => setActiveSection('notifications')}
+              onClick={() => selectSection('notifications')}
               aria-label="Open admin notifications"
               className="relative flex h-10 w-10 items-center justify-center rounded-full border border-border-warm bg-ivory text-charcoal transition-colors hover:border-heritage hover:text-heritage cursor-pointer"
             >
@@ -455,7 +482,7 @@ export function AdminDashboardPage() {
             </button>
             <UserAccountMenu
               compact
-              onSelectProfile={() => setActiveSection('profile')}
+              onSelectProfile={() => selectSection('profile')}
             />
           </div>
         </header>
@@ -492,14 +519,14 @@ export function AdminDashboardPage() {
                     <Button
                       variant="light"
                       size="sm"
-                      onClick={() => setActiveSection('contributions')}
+                      onClick={() => selectSection('contributions')}
                     >
                       Review Contributions ({contributionsCount})
                     </Button>
                     <Button
                       variant="outline-light"
                       size="sm"
-                      onClick={() => setActiveSection('user-management')}
+                      onClick={() => selectSection('user-management')}
                     >
                       Manage Users
                     </Button>
@@ -549,7 +576,7 @@ export function AdminDashboardPage() {
                       transition={{ duration: 0.34, delay: idx * 0.05, ease: EASE }}
                       whileHover={hoverLift}
                       whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
-                      onClick={() => setActiveSection(stat.target)}
+                      onClick={() => selectSection(stat.target)}
                       className="group flex items-center justify-between rounded-[24px] bg-soft-white p-6 text-left shadow-[0_14px_34px_-22px_rgba(14,56,58,0.16)] ring-1 ring-border-warm transition-all hover:shadow-[0_22px_46px_-20px_rgba(14,56,58,0.28)] hover:ring-gold/55 cursor-pointer"
                     >
                       <div>
@@ -618,7 +645,7 @@ export function AdminDashboardPage() {
                         transition={{ duration: 0.35, delay: 0.1 + idx * 0.05, ease: EASE }}
                         whileHover={hoverLift}
                         whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
-                        onClick={() => setActiveSection(card.target)}
+                        onClick={() => selectSection(card.target)}
                         className="group flex flex-col justify-between rounded-[24px] bg-soft-white p-6 text-left shadow-[0_14px_34px_-22px_rgba(14,56,58,0.16)] ring-1 ring-border-warm transition-all hover:shadow-[0_24px_48px_-20px_rgba(14,56,58,0.26)] hover:ring-gold/60 cursor-pointer"
                       >
                         <div>
@@ -671,7 +698,7 @@ export function AdminDashboardPage() {
                         key={item.label}
                         type="button"
                         whileHover={prefersReducedMotion ? undefined : { y: -3 }}
-                        onClick={() => setActiveSection(item.target)}
+                        onClick={() => selectSection(item.target)}
                         className="flex items-center justify-between rounded-2xl bg-ivory px-4 py-3.5 text-left transition-colors hover:bg-surface-tinted cursor-pointer"
                       >
                         <div className="min-w-0">
@@ -693,7 +720,7 @@ export function AdminDashboardPage() {
 
           {activeSection === 'notifications' && (
             <AdminNotificationsPanel
-              onNavigate={(section) => setActiveSection(section)}
+              onNavigate={(section) => selectSection(section)}
               onLog={handleLog}
               onCountChange={setPendingNotifCount}
             />
@@ -819,7 +846,7 @@ export function AdminDashboardPage() {
                         variant="secondary"
                         icon={Activity}
                         iconPosition="left"
-                        onClick={() => setActiveSection('activity-logs')}
+                        onClick={() => selectSection('activity-logs')}
                       >
                         Activity Logs
                       </Button>
@@ -827,7 +854,7 @@ export function AdminDashboardPage() {
                         size="sm"
                         icon={Users}
                         iconPosition="left"
-                        onClick={() => setActiveSection('user-management')}
+                        onClick={() => selectSection('user-management')}
                       >
                         Manage Users
                       </Button>

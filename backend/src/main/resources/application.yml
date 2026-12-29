@@ -19,7 +19,7 @@ spring:
 
 app:
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173,https://zanzibar-historical-atlas.vercel.app}
   admin:
     name: ${ATLAS_ADMIN_NAME:Atlas Administrator}
     email: ${ATLAS_ADMIN_EMAIL:admin@zanzibar-atlas.local}

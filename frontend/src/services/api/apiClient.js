@@ -37,13 +37,37 @@ apiClient.interceptors.request.use((config) => {
   return config;
 });
 
+const MAX_TRANSIENT_RETRIES = 2;
+
+function isTransientColdStartError(error) {
+  if (!error) return false;
+  const status = error.response?.status;
+  if (status === 502 || status === 503 || status === 504) return true;
+  if (!error.response) return true; // Network / CORS preflight during Render spin-up / timeout
+  const msg = String(error.message || '').toLowerCase();
+  return error.code === 'ECONNABORTED' || msg.includes('timeout') || msg.includes('network error');
+}
+
+function wait(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 apiClient.interceptors.response.use(
   (response) => response,
-  (error) => {
-    const isTimeout =
-      error.code === 'ECONNABORTED' ||
-      String(error.message || '').toLowerCase().includes('timeout');
-    const message = isTimeout
+  async (error) => {
+    const config = error.config;
+    const isTransient = isTransientColdStartError(error);
+
+    if (config && isTransient && !config._skipRetry) {
+      const retryCount = config._retryCount || 0;
+      if (retryCount < MAX_TRANSIENT_RETRIES) {
+        config._retryCount = retryCount + 1;
+        await wait(retryCount === 0 ? 2500 : 5000);
+        return apiClient.request(config);
+      }
+    }
+
+    const message = isTransient
       ? 'Server is waking up. Please wait a few seconds and try again.'
       : error.response?.data?.message ||
         error.message ||

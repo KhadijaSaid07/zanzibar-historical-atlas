@@ -6,6 +6,8 @@ import { Eye, EyeOff } from 'lucide-react';
  */
 export function PasswordInput({
   id,
+  name,
+  autoComplete,
   value,
   onChange,
   placeholder = 'Enter password',
@@ -18,6 +20,8 @@ export function PasswordInput({
     <div className="relative">
       <input
         id={id}
+        name={name || id}
+        autoComplete={autoComplete}
         type={visible ? 'text' : 'password'}
         required={required}
         value={value}

@@ -106,7 +106,9 @@ export function LoginPage() {
           </label>
           <input
             id="login-email"
+            name="email"
             type="email"
+            autoComplete="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -120,6 +122,8 @@ export function LoginPage() {
           </label>
           <PasswordInput
             id="login-password"
+            name="password"
+            autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -216,7 +220,9 @@ export function RegisterPage() {
               </label>
               <input
                 id="reg-name"
+                name="name"
                 type="text"
+                autoComplete="name"
                 required
                 value={name}
                 onChange={(e) => setName(stripNumbers(e.target.value))}
@@ -230,7 +236,9 @@ export function RegisterPage() {
               </label>
               <input
                 id="reg-email"
+                name="email"
                 type="email"
+                autoComplete="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -244,6 +252,8 @@ export function RegisterPage() {
               </label>
               <PasswordInput
                 id="reg-password"
+                name="password"
+                autoComplete="new-password"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -312,7 +322,9 @@ export function AdminLoginPage() {
           </label>
           <input
             id="admin-email"
+            name="email"
             type="email"
+            autoComplete="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -326,6 +338,8 @@ export function AdminLoginPage() {
           </label>
           <PasswordInput
             id="admin-password"
+            name="password"
+            autoComplete="current-password"
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -376,7 +390,9 @@ export function ForgotPasswordPage() {
             </label>
             <input
               id="reset-email"
+              name="email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}

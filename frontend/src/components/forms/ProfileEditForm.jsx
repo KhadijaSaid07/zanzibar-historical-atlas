@@ -77,11 +77,17 @@ export function ProfileEditForm() {
 
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-olive">
+          <label
+            htmlFor="profile-full-name"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-olive"
+          >
             Full Name
           </label>
           <input
+            id="profile-full-name"
+            name="name"
             type="text"
+            autoComplete="name"
             required
             value={name}
             onChange={(e) => setName(stripNumbers(e.target.value))}
@@ -91,10 +97,16 @@ export function ProfileEditForm() {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-olive">
+          <label
+            htmlFor="profile-current-password"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-olive"
+          >
             Current Password (optional)
           </label>
           <PasswordInput
+            id="profile-current-password"
+            name="currentPassword"
+            autoComplete="current-password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
             placeholder="Required only if changing password"
@@ -102,10 +114,16 @@ export function ProfileEditForm() {
         </div>
 
         <div>
-          <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-olive">
+          <label
+            htmlFor="profile-new-password"
+            className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-olive"
+          >
             New Password (optional)
           </label>
           <PasswordInput
+            id="profile-new-password"
+            name="newPassword"
+            autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="At least 6 characters"

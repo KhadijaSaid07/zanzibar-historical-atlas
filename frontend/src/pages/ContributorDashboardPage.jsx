@@ -95,7 +95,7 @@ function getStatusBadgeStyle(status) {
  */
 export function ContributorDashboardPage() {
   const { user, logout, updateSessionUser } = useAuth();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const prefersReducedMotion = useReducedMotion();
   const requestedSection = searchParams.get('section');
   const [activeSection, setActiveSection] = useState(
@@ -103,6 +103,15 @@ export function ContributorDashboardPage() {
   );
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [desktopSidebarVisible, setDesktopSidebarVisible] = useState(true);
+
+  const selectSection = (sectionId) => {
+    const nextSection = CONTRIBUTOR_SECTIONS.some((s) => s.id === sectionId)
+      ? sectionId
+      : 'overview';
+    setActiveSection(nextSection);
+    setSidebarOpen(false);
+    setSearchParams(nextSection === 'overview' ? {} : { section: nextSection });
+  };
 
   const [submissions, setSubmissions] = useState(() => getStoredContributions());
   const [history, setHistory] = useState(() => getContributorHistory(user?.email));
@@ -160,9 +169,10 @@ export function ContributorDashboardPage() {
   const directModifyAllowed = hasActiveModifyPermission(user);
 
   useEffect(() => {
-    if (requestedSection && CONTRIBUTOR_SECTIONS.some((s) => s.id === requestedSection)) {
-      setActiveSection(requestedSection);
-    }
+    const nextSection = CONTRIBUTOR_SECTIONS.some((s) => s.id === requestedSection)
+      ? requestedSection
+      : 'overview';
+    setActiveSection(nextSection);
   }, [requestedSection]);
 
   useEffect(() => {
@@ -477,8 +487,7 @@ export function ContributorDashboardPage() {
   };
 
   const openNotifications = () => {
-    setActiveSection('notifications');
-    setSidebarOpen(false);
+    selectSection('notifications');
   };
 
   const filteredNotifications =
@@ -534,8 +543,7 @@ export function ContributorDashboardPage() {
                       if (sec.id === 'notifications') {
                         openNotifications();
                       } else {
-                        setActiveSection(sec.id);
-                        setSidebarOpen(false);
+                        selectSection(sec.id);
                       }
                     }}
                     className={`relative flex w-full items-center justify-between gap-2.5 rounded-xl px-3.5 py-2.5 text-left text-xs font-medium transition-all cursor-pointer ${
@@ -611,7 +619,7 @@ export function ContributorDashboardPage() {
                 </span>
               )}
             </button>
-            <UserAccountMenu compact onSelectProfile={() => setActiveSection('profile')} />
+            <UserAccountMenu compact onSelectProfile={() => selectSection('profile')} />
           </div>
         </header>
 
@@ -649,7 +657,7 @@ export function ContributorDashboardPage() {
                         variant="light"
                         icon={Plus}
                         iconPosition="left"
-                        onClick={() => setActiveSection('new-submission')}
+                        onClick={() => selectSection('new-submission')}
                       >
                         New Submission
                       </Button>
@@ -691,7 +699,7 @@ export function ContributorDashboardPage() {
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.35, delay: idx * 0.06, ease: EASE }}
                         whileHover={hoverLift}
-                        onClick={() => setActiveSection(stat.section)}
+                        onClick={() => selectSection(stat.section)}
                         className="group flex items-center justify-between rounded-[24px] bg-soft-white p-6 text-left shadow-[0_14px_34px_-22px_rgba(14,56,58,0.18)] ring-1 ring-border-warm transition-shadow hover:shadow-[0_22px_44px_-20px_rgba(14,56,58,0.28)] hover:ring-gold/50 cursor-pointer"
                       >
                         <div>
@@ -762,7 +770,7 @@ export function ContributorDashboardPage() {
                           transition={{ duration: 0.36, delay: 0.12 + idx * 0.05, ease: EASE }}
                           whileHover={hoverLift}
                           whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
-                          onClick={() => setActiveSection(card.section)}
+                          onClick={() => selectSection(card.section)}
                           className="group flex flex-col justify-between rounded-[24px] bg-soft-white p-6 text-left shadow-[0_14px_34px_-22px_rgba(14,56,58,0.16)] ring-1 ring-border-warm transition-all hover:shadow-[0_24px_48px_-20px_rgba(14,56,58,0.26)] hover:ring-gold/60 cursor-pointer"
                         >
                           <div>
@@ -804,7 +812,7 @@ export function ContributorDashboardPage() {
                       </h3>
                       <button
                         type="button"
-                        onClick={() => setActiveSection('submissions')}
+                        onClick={() => selectSection('submissions')}
                         className="text-xs font-semibold text-heritage hover:text-terracotta cursor-pointer"
                       >
                         View All
@@ -1183,7 +1191,7 @@ export function ContributorDashboardPage() {
                       size="sm"
                       icon={Plus}
                       iconPosition="left"
-                      onClick={() => setActiveSection('new-submission')}
+                      onClick={() => selectSection('new-submission')}
                     >
                       Add New
                     </Button>
@@ -1196,7 +1204,7 @@ export function ContributorDashboardPage() {
                     title="No submissions yet"
                     description="Add a historical site, photograph, document, or oral history to see it here."
                     actionLabel="New Submission"
-                    onAction={() => setActiveSection('new-submission')}
+                    onAction={() => selectSection('new-submission')}
                   />
                 ) : (
                   <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -1605,7 +1613,7 @@ export function ContributorDashboardPage() {
                           size="sm"
                           icon={Plus}
                           iconPosition="left"
-                          onClick={() => setActiveSection('new-submission')}
+                          onClick={() => selectSection('new-submission')}
                         >
                           Add History
                         </Button>

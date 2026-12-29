@@ -25,29 +25,22 @@ export function getPrivateFeedbackList() {
 
 export async function fetchAdminFeedbackList() {
   if (USE_BACKEND_API) {
-    try {
-      return await feedbackApi.listAdmin();
-    } catch {
-      // Fallback to local storage if backend is offline
-    }
+    const data = await feedbackApi.listAdmin();
+    return Array.isArray(data) ? data : [];
   }
   return getPrivateFeedbackList();
 }
 
 export async function submitVisitorFeedback(payload) {
   if (USE_BACKEND_API) {
-    try {
-      const saved = await feedbackApi.submit(payload);
-      return {
-        ...payload,
-        id: saved.id,
-        status: saved.status || 'New',
-        submittedAt: saved.submittedAt || new Date().toISOString(),
-        storedInBackend: true,
-      };
-    } catch {
-      // Fallback to local storage if backend is offline
-    }
+    const saved = await feedbackApi.submit(payload);
+    return {
+      ...payload,
+      id: saved.id,
+      status: saved.status || 'New',
+      submittedAt: saved.submittedAt || new Date().toISOString(),
+      storedInBackend: true,
+    };
   }
 
   const list = getPrivateFeedbackList();
@@ -74,12 +67,8 @@ export async function submitVisitorFeedback(payload) {
 
 export async function updateFeedbackRecord(id, updates) {
   if (USE_BACKEND_API && typeof id === 'number') {
-    try {
-      await feedbackApi.updateAdmin(id, updates);
-      return await feedbackApi.listAdmin();
-    } catch {
-      // Fallback below
-    }
+    await feedbackApi.updateAdmin(id, updates);
+    return await feedbackApi.listAdmin();
   }
 
   const list = getPrivateFeedbackList();
@@ -94,12 +83,8 @@ export async function updateFeedbackRecord(id, updates) {
 
 export async function deleteFeedbackRecord(id) {
   if (USE_BACKEND_API && typeof id === 'number') {
-    try {
-      await feedbackApi.deleteAdmin(id);
-      return await feedbackApi.listAdmin();
-    } catch {
-      // Fallback below
-    }
+    await feedbackApi.deleteAdmin(id);
+    return await feedbackApi.listAdmin();
   }
 
   const list = getPrivateFeedbackList().filter((item) => item.id !== id);
